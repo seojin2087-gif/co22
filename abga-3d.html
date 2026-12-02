@@ -45,7 +45,7 @@ th{font-size:11px;color:#9ABFCB;font-weight:500}
 </style>
 </head>
 <body>
-<div id="hint">조이스틱 또는 방향키/WASD로 환자에게 다가가세요</div>
+<div id="hint">조이스틱 또는 방향키/WASD로 환자에게 다가가세요<br><small>화면 드래그: 시점 회전 · 마우스 휠/두 손가락: 확대·축소</small></div>
 <div id="tag">과호흡 환자</div>
 <div id="bubble"></div>
 <div id="holo" role="dialog" aria-live="polite"></div>
@@ -128,13 +128,21 @@ say(patient,3,'조금 나아졌어요… 손 저림도 사라지고 있어요.',
 show(abgaHtml(A2,'처치 후 ABGA 재검')+`<div class="fb ok">정답! ${o.w}</div><p>흐름: 과호흡 → CO₂ 과다 배출 → PaCO₂ ↓ → H⁺ ↓ → pH ↑</p><p>오답 횟수: ${wrong}회</p><p class="note">실제 임상에서는 불안이라고 단정하기 전에 다른 심각한 원인이 없는지 먼저 확인해요.</p><button class="go" id="re">다시 하기</button>`);$('re').onclick=()=>location.reload()})}
 // 루프
 const clock=new THREE.Clock();let walk=0;
+let yaw=0,pitch=.69,dist=11,fx=0,fz=2.5;
+const cv=rend.domElement,ptr=new Map();let pd=0;cv.style.touchAction='none';cv.style.cursor='grab';
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){const [a,b]=[...ptr.values()];pd=Math.hypot(a.x-b.x,a.y-b.y)}});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+if(ptr.size===1){yaw-=dx*.006;pitch=Math.max(.2,Math.min(1.35,pitch+dy*.005))}
+else if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>0&&pd>0)dist=Math.max(6,Math.min(18,dist*pd/d));pd=d}});
+const pu=e=>{ptr.delete(e.pointerId)};cv.addEventListener('pointerup',pu);cv.addEventListener('pointercancel',pu);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(6,Math.min(18,dist*Math.exp(e.deltaY*.001)))},{passive:false});
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
 if(stage==='walk'){let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+sv.x,iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+sv.y;const m=Math.hypot(ix,iz);
-if(m>.1){if(m>1){ix/=m;iz/=m}nurse.position.x=Math.max(-8,Math.min(8,nurse.position.x+ix*4*dt));nurse.position.z=Math.max(-8,Math.min(8,nurse.position.z+iz*4*dt));nurse.rotation.y=Math.atan2(ix,iz);walk+=dt*10;const s=Math.sin(walk)*.25;nurse.userData.L.rotation.x=s;nurse.userData.R.rotation.x=-s}
+if(m>.1){if(m>1){ix/=m;iz/=m}const wx=ix*Math.cos(yaw)+iz*Math.sin(yaw),wz=-ix*Math.sin(yaw)+iz*Math.cos(yaw);nurse.position.x=Math.max(-8,Math.min(8,nurse.position.x+wx*4*dt));nurse.position.z=Math.max(-8,Math.min(8,nurse.position.z+wz*4*dt));nurse.rotation.y=Math.atan2(wx,wz);walk+=dt*10;const s=Math.sin(walk)*.25;nurse.userData.L.rotation.x=s;nurse.userData.R.rotation.x=-s}
 if(Math.hypot(nurse.position.x-patient.position.x,nurse.position.z-patient.position.z)<2.8)intro()}
 const {body,mouth}=patient.userData;body.scale.set(1+Math.sin(t*mood.f)*mood.a,1+Math.sin(t*mood.f)*mood.a*.6,1);patient.rotation.z=Math.sin(t*mood.f*.5)*mood.a*.4;mouth.scale.set(1.3,mood.m,.6);
 ring.rotation.z=t;ring.scale.setScalar(1+Math.sin(t*3)*.04);
-const tx=nurse.position.x,tz=nurse.position.z;cam.position.x+=(tx*.7-cam.position.x)*.08;cam.position.y+=(7-cam.position.y)*.08;cam.position.z+=(tz+8.5-cam.position.z)*.08;cam.lookAt(tx*.5,1,(tz+patient.position.z)/2-1);
+fx+=((nurse.position.x*.65+patient.position.x*.35)-fx)*.1;fz+=((nurse.position.z*.65+patient.position.z*.35)-fz)*.1;const cp=Math.cos(pitch);cam.position.set(fx+Math.sin(yaw)*cp*dist,1.2+Math.sin(pitch)*dist,fz+Math.cos(yaw)*cp*dist);cam.lookAt(fx,1.2,fz);
 place($('tag'),patient,3);if(bubbleObj)place($('bubble'),bubbleObj,bubbleH);
 rend.render(scene,cam)}
 cam.position.set(0,7,14.5);loop();

@@ -145,11 +145,17 @@ function abgaHtml(d,t){let h=`<h2>${t}</h2><div class="vit"><div><small>호흡�
 RANGE.forEach(([n,k,lo,hi,u])=>{const x=d[k];let c='c',l='정상';if(x<lo){l='낮음 ↓';c+=k==='ph'?' ac':''}else if(x>hi){l='높음 ↑';c+=k==='ph'?' al':''}h+=`<tr><td>${n}</td><td><b>${x}</b> <small>${u}</small></td><td><span class="${c}">${l}</span></td></tr>`});
 const p=Math.max(2,Math.min(98,(d.ph-7.2)/.4*100));
 return h+`</table><div class="bar"><i style="left:calc(${p}% - 2px)"></i></div><div class="leg"><span>산성(빨강)</span><span>정상 7.35~7.45</span><span>염기성(파랑)</span></div>`}
-const A1={rr:30,hr:108,sp:99,ph:7.50,pco:28,hco:23,po:100},A2={rr:16,hr:78,sp:99,ph:7.41,pco:39,hco:24,po:98};
-const Q1=[{t:'호흡성 알칼리증',ok:1,w:'pH가 높고(7.50) PaCO₂가 낮으며(28) HCO₃⁻는 정상이에요. 과호흡으로 CO₂가 과하게 빠져나간 상태예요.'},{t:'호흡성 산증',w:'호흡성 산증은 PaCO₂가 높고 pH가 낮아요. 이 환자는 반대예요.'},{t:'대사성 산증',w:'대사성 산증은 HCO₃⁻와 pH가 함께 낮아요. 이 환자는 HCO₃⁻가 정상이에요.'}];
-const Q2=[{t:'곁에서 안심시키고, 천천히 깊게 숨 쉬도록 유도한다',ok:1,w:'호흡 속도를 늦추면 CO₂ 배출이 줄어 PaCO₂와 pH가 정상으로 돌아와요.'},{t:'고농도 산소 마스크를 씌운다',w:'PaO₂ 100, SpO₂ 99%로 산소는 충분해요. 문제는 산소 부족이 아니라 CO₂ 과다 배출이에요.',p:'마스크가 답답해요… 더 숨이 안 쉬어져요!'},{t:'진정제를 즉시 투여한다',w:'원인 평가와 비약물적 중재가 먼저예요. 진정제는 호흡을 억제할 수 있어요.',p:'주사요…? 더 무서워요…'}];
+const A1={rr:30,hr:108,sp:99,ph:7.52,pco:25,hco:23,po:100},A2={rr:16,hr:78,sp:99,ph:7.41,pco:39,hco:24,po:98};
+const Q1=[{t:'CO₂가 너무 많이 빠져나가서 pH가 높아졌어요 (호흡성 알칼리증)',ok:1,w:'PaCO₂가 낮고(CO₂가 많이 빠짐) pH가 높아요(염기성). 이 상태를 호흡성 알칼리증이라고 해요. (발표 8쪽)'},
+{t:'CO₂가 쌓여서 pH가 낮아졌어요',w:'CO₂가 쌓이면 pH가 낮아져요(산성). 이 환자는 PaCO₂가 낮고 pH가 높아요.'},
+{t:'결과가 모두 정상이에요',w:'PaCO₂ 25와 pH 7.52는 정상 범위(PaCO₂ 35~45, pH 7.35~7.45)를 벗어났어요.'}];
+const Q2=[{t:'천천히 숨 쉬도록 도와주고, 안심시킨다',ok:1,w:'천천히 숨 쉬면 CO₂가 덜 빠져나가서 pH가 정상으로 돌아와요. (발표 8쪽 간호중재)'},
+{t:'더 빠르게 숨 쉬라고 한다',w:'이미 CO₂가 너무 많이 빠졌어요. 더 빠르게 쉬면 pH가 더 올라가요.',p:'더 숨이 가빠요… 손이 더 저려요!'},
+{t:'아무것도 하지 않고 지켜본다',w:'불안이 계속되면 과호흡도 계속돼요. 안심시키는 간호가 필요해요.',p:'도와주세요… 어지러워요…'}];
+const HINT={a:'힌트: ABGA 결과 패널에서 PaCO₂와 pH가 정상보다 높은지 낮은지 보세요.',b:'힌트: CO₂가 너무 많이 빠져나갔어요. 숨 쉬는 속도를 어떻게 하면 좋을까요?'};
+[Q1,Q2].forEach(x=>{for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}});
 function ask(title,Q,key,onOk,extra){
-let h=`<h2>${title}</h2>`;Q.forEach((o,i)=>{h+=`<button class="opt" data-i="${i}" ${asked[key+i]?'disabled':''}>${i+1}. ${o.t}</button>`});
+let h=`<h2>${title}</h2><p class="note">${HINT[key]}</p>`;Q.forEach((o,i)=>{h+=`<button class="opt" data-i="${i}" ${asked[key+i]?'disabled':''}>${i+1}. ${o.t}</button>`});
 show(h+(extra||'')+'<p class="note">교육용 가상 사례입니다.</p>');
 holo.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,o=Q[i];
 if(o.ok){onOk(o)}else{wrong++;asked[key+i]=1;if(o.p){mood=MOODS.worse;say(patient,3,o.p,2200)}ask(title,Q,key,onOk,`<div class="fb no">다시 생각해 보세요. ${o.w}</div>`)}})}

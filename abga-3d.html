@@ -41,40 +41,70 @@ th{font-size:11px;color:#9ABFCB;font-weight:500}
 .note{font-size:11px;color:#9ABFCB;margin-top:8px}
 #stick{position:fixed;left:18px;bottom:22px;width:120px;height:120px;border-radius:50%;background:rgba(10,30,45,.35);border:2px solid rgba(95,227,242,.7);touch-action:none}
 #knob{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:rgba(95,227,242,.75)}
+#proc{position:fixed;inset:0;background:rgba(5,15,25,.78);display:none;align-items:center;justify-content:center;z-index:5}
+#proc .card{width:min(92vw,420px);background:rgba(8,28,42,.92);border:1px solid #5FE3F2;border-radius:10px;padding:12px;box-shadow:0 0 22px rgba(95,227,242,.35)}
+#proc img,#proc svg{width:100%;display:block;border-radius:6px}
+#proc p{margin:10px 0 8px;font-size:15px}
+.pbar{height:6px;background:rgba(95,227,242,.2);border-radius:3px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:#5FE3F2}
+@keyframes fill{from{width:0}to{width:100%}}
+#res{position:fixed;z-index:3;top:12px;right:12px;width:300px;max-height:calc(100vh - 24px);overflow:auto;background:rgba(8,28,42,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(95,227,242,.7);border-radius:10px;padding:12px;display:none;box-shadow:0 0 18px rgba(95,227,242,.3)}
+#res h2{margin:0 0 8px;font-size:14px;font-weight:600;color:#9FF1FA}
+#res .tg{position:absolute;top:8px;right:8px;min-height:28px;padding:2px 10px;font:inherit;font-size:12px;color:#E8FBFF;background:rgba(95,227,242,.15);border:1px solid rgba(95,227,242,.55);border-radius:6px;cursor:pointer}
+#res.min>*:not(h2):not(.tg){display:none}
+@media(max-width:640px){#res{top:8px;left:8px;right:8px;width:auto;padding:8px 10px}#res table{font-size:12px}#res td,#res th{padding:3px}#res .vit{margin-bottom:6px}#res .vit b{font-size:15px}#res .bar{margin-top:8px}#holo{max-height:50vh}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div id="hint">조이스틱 또는 방향키/WASD로 환자에게 다가가세요<br><small>화면 드래그: 시점 회전 · 마우스 휠/두 손가락: 확대·축소</small></div>
+<div id="hint">침대에 앉아 숨을 몰아쉬는 환자에게 다가가세요<br><small>화면 드래그: 시점 회전 · 마우스 휠/두 손가락: 확대·축소</small></div>
 <div id="tag">과호흡 환자</div>
 <div id="bubble"></div>
 <div id="holo" role="dialog" aria-live="polite"></div>
+<div id="res" aria-label="ABGA 검사 결과"></div>
 <div id="stick"><div id="knob"></div></div>
+<div id="proc"><div class="card"><img src="abga-procedure.png" alt="요골동맥 동맥혈 채혈 장면" onerror="this.style.display='none';document.getElementById('pfb').style.display='block'">
+<svg id="pfb" viewBox="0 0 400 300" style="display:none" role="img" aria-label="요골동맥 동맥혈 채혈 일러스트"><rect width="400" height="300" fill="#D9DFE3"/><polygon points="10,170 70,160 100,235 20,242" fill="#E3B08C"/><polygon points="60,170 190,150 400,175 400,238 190,218 80,236" fill="#D9A47E"/><rect x="150" y="212" width="190" height="72" rx="34" fill="#DCE6EE"/><path d="M175 240q60 12 140 0M175 258q60 12 140 0" stroke="#7FA6C9" stroke-width="5" fill="none"/><polygon points="20,50 150,66 172,146 60,172 14,116" fill="#3B4FD0"/><polygon points="240,52 345,64 360,140 290,164 232,122" fill="#3B4FD0"/><polygon points="60,40 80,26 134,80 114,98" fill="#F2F2F2" stroke="#333" stroke-width="2"/><polygon points="38,22 56,6 68,18 50,36" fill="#222"/><path d="M124,90 L184,156" stroke="#C8CDD2" stroke-width="3"/></svg>
+<p>동맥혈 채혈 중… (요골동맥)</p><div class="pbar"><i></i></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 if(!window.THREE){document.body.innerHTML='<p style="padding:20px;color:#17252F">3D 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'}
 else{
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xcfdde3);scene.fog=new THREE.Fog(0xcfdde3,16,32);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdfe6ea);scene.fog=new THREE.Fog(0xdfe6ea,18,40);
 const cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,60);
 const rend=new THREE.WebGLRenderer({antialias:true});rend.setPixelRatio(Math.min(devicePixelRatio,2));rend.setSize(innerWidth,innerHeight);document.body.prepend(rend.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x9fb2bd,.85));
 const sun=new THREE.DirectionalLight(0xfff1dc,.7);sun.position.set(5,10,6);scene.add(sun);
 const M=c=>new THREE.MeshLambertMaterial({color:c,flatShading:true});
 function box(w,h,d,c,x,y,z,p){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));o.position.set(x,y,z);(p||scene).add(o);return o}
-// 방
-box(22,.2,22,0xE6ECEF,0,-.1,0);box(22,5,.3,0xF3EEE4,0,2.5,-10);box(.3,5,22,0xF3EEE4,-10,2.5,0);box(.3,5,22,0xF3EEE4,10,2.5,0);
-box(3.2,.7,1.6,0xB9C7CF,5,.35,-7);box(3.2,.2,1.6,0xFFFFFF,5,.8,-7);box(.5,1.3,.4,0x1D2A3A,7.4,.9,-8.5);box(.8,.5,.1,0x2F4A63,7.4,1.7,-8.3);
-box(2.4,2.6,.2,0x9CC3D1,-6,1.3,-8);box(1.2,.8,1.2,0xC9A06B,-7,.4,-4);
+// 응급실
+function plane(w,h,x,y,z,ry,c){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),M(c));o.position.set(x,y,z);o.rotation.y=ry;scene.add(o);return o}
+function sign(w,h,L,bg,fg,x,y,z){const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';L.forEach(([t,f,r])=>{g.font=f+"px 'Noto Sans KR','Malgun Gothic',sans-serif";g.fillText(t,512,c.height*r)});const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));o.position.set(x,y,z);scene.add(o);return o}
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(22,22),M(0xEEF1F3));fl.rotation.x=-Math.PI/2;scene.add(fl);
+const gr=new THREE.GridHelper(22,11,0xC8D0D5,0xC8D0D5);gr.position.y=.01;scene.add(gr);
+plane(22,6,0,3,-10,0,0xF1F3F4);plane(22,6,-10,3,0,Math.PI/2,0xF1F3F4);plane(22,6,10,3,0,-Math.PI/2,0xF1F3F4);
+sign(12,1.7,[['응급의료센터','bold 120',.36],['Emergency Medical Center','bold 56',.8]],'#E0201F','#FFFFFF',0,5.1,-9.95);
+sign(5.4,.95,[['중환자실(집중치료실)','bold 80',.5]],'#1B3A6B','#FFFFFF',-3,3.3,-9.95);
+box(1.7,2.5,.12,0xB9CCDD,-4.2,1.25,-9.9);box(1.7,2.5,.12,0xB9CCDD,-2.4,1.25,-9.9);box(1.7,.16,.14,0xD9342B,-4.2,1.3,-9.82);box(1.7,.16,.14,0xD9342B,-2.4,1.3,-9.82);
+box(1.3,6,1.3,0xC3CACF,2.5,3,-9.3);box(1.5,2,.06,0xBFEFFA,2.5,2.6,-8.62);box(.9,.28,.07,0x1FA38A,2.5,2.6,-8.58);box(.28,.9,.07,0x1FA38A,2.5,2.6,-8.58);
+function iv(x,z){const g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,3,6),M(0x8B96A0));pole.position.y=1.5;g.add(pole);const base=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.08,5),M(0x3A4047));base.position.y=.1;g.add(base);box(.9,.05,.05,0x8B96A0,0,3,0,g);box(.22,.4,.08,0xE9F4FF,.3,2.7,0,g);box(.22,.4,.08,0xE9F4FF,-.3,2.7,0,g);g.position.set(x,0,z);scene.add(g)}
+iv(-6,-5);iv(-4.8,-4.4);
+function stretcher(x,z,ry){const g=new THREE.Group();box(1.2,.3,2.6,0xF26B3A,0,1,0,g);box(1.26,.34,.3,0xF5B52E,0,1,.4,g);box(1.26,.34,.3,0xF5B52E,0,1,-.5,g);box(1,.08,2.4,0x9AA5AD,0,.6,0,g);[[-.45,1],[.45,1],[-.45,-1],[.45,-1]].forEach(([a,b])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.1,8),M(0x2D3338));w.rotation.z=Math.PI/2;w.position.set(a,.15,b);g.add(w);box(.06,.5,.06,0x9AA5AD,a,.4,b,g)});g.position.set(x,0,z);g.rotation.y=ry;scene.add(g)}
+stretcher(5.5,-4,.4);
+box(1.5,.1,2.9,0x9AA5AD,0,.6,-6);box(1.4,.3,2.8,0xEAF1F5,0,.95,-6);box(1.5,.9,.1,0xB8C3CA,0,1.3,-7.45);box(1.42,.12,1.3,0x7FA6C9,0,1.16,-5.2);
+box(.06,.35,2.4,0x9AA5AD,-.76,1.25,-6);box(.06,.35,2.4,0x9AA5AD,.76,1.25,-6);
+[[-.65,-7.2],[.65,-7.2],[-.65,-4.8],[.65,-4.8]].forEach(([a,b])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.1,8),M(0x2D3338));w.rotation.z=Math.PI/2;w.position.set(a,.15,b);scene.add(w)});
+box(1.1,1.4,.9,0xB9BFC4,8,.7,-8.2);[.25,.55,.85,1.15].forEach(y=>box(1,.05,.04,0xE0522D,8,y,-7.74));box(.9,.35,.6,0xDDE3E7,8,1.6,-8.2);box(.5,.2,.05,0x1D2A3A,8,1.62,-7.9);
 // 사람
-function person(){const g=new THREE.Group();
-const body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.52,1.3,6),M(0xF2B84B));body.position.y=1.15;g.add(body);
-[-.2,.2].forEach(x=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.8,5),M(0x4A5568));l.position.set(x,.4,0);g.add(l);const a=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.9,5),M(0xE0A23A));a.position.set(x*2.6,1.15,0);g.add(a)});
+function person(jc=0xF2B84B,ac=0xE0A23A){const g=new THREE.Group();const legs=[];
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.52,1.3,6),M(jc));body.position.y=1.15;g.add(body);
+[-.2,.2].forEach(x=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.8,5),M(0x4A5568));l.position.set(x,.4,0);g.add(l);legs.push(l);const a=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.9,5),M(ac));a.position.set(x*2.6,1.15,0);g.add(a)});
 const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,0),M(0xF3C9A0));head.position.y=2.2;g.add(head);
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.46,7,4,0,Math.PI*2,0,Math.PI/2),M(0x5A3A29));hair.position.set(0,2.25,-.03);g.add(hair);
 [-.15,.15].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),M(0x17252F));e.position.set(x,2.2,.38);g.add(e)});
 const mouth=new THREE.Mesh(new THREE.SphereGeometry(.07,6,4),M(0x8A3030));mouth.position.set(0,2.03,.4);g.add(mouth);
-g.userData={body,mouth};return g}
+g.userData={body,mouth,legs};return g}
 // 간호사 로봇(플레이어)
 function robot(){const g=new THREE.Group(),t=0x3FA7A0,w=0xF4F1EA;
 box(.9,.9,.6,t,0,1.1,0,g);box(.35,.3,.05,w,0,1.1,.32,g);
@@ -84,9 +114,12 @@ box(.7,.2,.6,0xffffff,0,2.5,0,g);box(.08,.22,.04,t,0,2.52,.31,g);box(.22,.08,.04
 const L=box(.25,.7,.3,w,-.2,.35,0,g),R=box(.25,.7,.3,w,.2,.35,0,g);
 box(.2,.7,.2,w,-.62,1.1,0,g);box(.2,.7,.2,w,.62,1.1,0,g);
 g.userData={L,R};return g}
-const patient=person();patient.position.set(0,0,-4);scene.add(patient);
-const nurse=robot();nurse.position.set(0,0,6);nurse.rotation.y=Math.PI;scene.add(nurse);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,.05,6,40),new THREE.MeshBasicMaterial({color:0x5FE3F2}));ring.rotation.x=Math.PI/2;ring.position.set(0,.05,-4);scene.add(ring);
+const doc=person(0xFFFFFF,0xF2F4F6);doc.userData.legs.forEach(l=>l.material.color.set(0x2F7FB5));
+box(.42,.5,.06,0x2F7FB5,0,1.5,.5,doc);box(.05,.55,.04,0x1B3A6B,0,1.5,.53,doc);box(.2,.28,.04,0xFFFFFF,0,1.05,.5,doc);box(.2,.07,.045,0x2F7FB5,0,1.15,.51,doc);box(.04,.2,.03,0xD9342B,.3,1.3,.5,doc);
+[-.15,.15].forEach(x=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.08,.014,5,10),new THREE.MeshBasicMaterial({color:0x222222}));r.position.set(x,2.2,.42);doc.add(r)});box(.1,.02,.02,0x222222,0,2.22,.43,doc);
+doc.position.set(-5.5,0,0);doc.rotation.y=.5;scene.add(doc);const patient=person();patient.position.set(0,.62,-6.6);patient.userData.legs.forEach((l,i)=>{l.rotation.x=Math.PI/2;l.position.set(i?.2:-.2,.64,.4)});scene.add(patient);
+const nurse=robot();nurse.position.set(0,0,4);nurse.rotation.y=Math.PI;scene.add(nurse);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,.05,6,40),new THREE.MeshBasicMaterial({color:0x5FE3F2}));ring.rotation.x=Math.PI/2;ring.position.set(0,.05,-6);scene.add(ring);
 // 상태
 let stage='walk',mood={f:9,a:.07,m:1.6},wrong=0,asked={};
 const MOODS={anx:{f:9,a:.07,m:1.6},worse:{f:12,a:.11,m:2.3},calm:{f:2,a:.025,m:.7}};
@@ -105,6 +138,8 @@ function say(obj,h,t,ms,cb){const b=$('bubble');b.textContent=t;b.style.display=
 // 가상화면
 const holo=$('holo');
 function show(h){holo.innerHTML=h;holo.style.display='block';holo.scrollTop=0}
+const res=$('res');
+function showRes(d,t){res.classList.remove('min');res.innerHTML='<button class="tg" id="tg" aria-expanded="true">접기</button>'+abgaHtml(d,t);res.style.display='block';$('tg').onclick=()=>{const m=res.classList.toggle('min');$('tg').textContent=m?'펴기':'접기';$('tg').setAttribute('aria-expanded',String(!m))}}
 const RANGE=[['pH','ph',7.35,7.45,''],['PaCO₂','pco',35,45,'mmHg'],['HCO₃⁻','hco',22,26,'mEq/L'],['PaO₂','po',80,100,'mmHg']];
 function abgaHtml(d,t){let h=`<h2>${t}</h2><div class="vit"><div><small>호흡수</small><b>${d.rr}</b></div><div><small>심박수</small><b>${d.hr}</b></div><div><small>SpO₂</small><b>${d.sp}%</b></div></div><table><tr><th>항목</th><th>결과</th><th>판정</th></tr>`;
 RANGE.forEach(([n,k,lo,hi,u])=>{const x=d[k];let c='c',l='정상';if(x<lo){l='낮음 ↓';c+=k==='ph'?' ac':''}else if(x>hi){l='높음 ↑';c+=k==='ph'?' al':''}h+=`<tr><td>${n}</td><td><b>${x}</b> <small>${u}</small></td><td><span class="${c}">${l}</span></td></tr>`});
@@ -119,13 +154,15 @@ show(h+(extra||'')+'<p class="note">교육용 가상 사례입니다.</p>');
 holo.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,o=Q[i];
 if(o.ok){onOk(o)}else{wrong++;asked[key+i]=1;if(o.p){mood=MOODS.worse;say(patient,3,o.p,2200)}ask(title,Q,key,onOk,`<div class="fb no">다시 생각해 보세요. ${o.w}</div>`)}})}
 function intro(){stage='talk';$('stick').style.display='none';$('hint').style.opacity=0;nurse.rotation.y=Math.atan2(patient.position.x-nurse.position.x,patient.position.z-nurse.position.z);
-say(nurse,3.2,'괜찮으세요?',1800,()=>say(patient,3,'숨이… 안 쉬어져요… 손이 저려요…',2600,abga))}
+say(nurse,3.2,'괜찮으세요?',1800,()=>say(patient,3,'숨이… 안 쉬어져요… 손이 저려요…',2600,ready))}
+function ready(){stage='ready';show('<h2>환자 평가</h2><p>환자가 빠르고 얕게 숨을 쉬며 불안해하고 있어요. 동맥혈가스검사(ABGA)를 시행하세요.</p><button class="go" id="do">ABGA 검사 시행하기</button>');$('do').onclick=procedure}
+function procedure(){stage='proc';holo.style.display='none';const o=$('proc'),b=o.querySelector('.pbar i');o.style.display='flex';b.style.animation='none';void b.offsetWidth;b.style.animation='fill 3.6s linear forwards';setTimeout(()=>{o.style.display='none';abga()},3800)}
 function abga(){stage='abga';show(abgaHtml(A1,'ABGA 검사 결과')+'<button class="go" id="n1">결과 해석하기</button>');$('n1').onclick=q1}
-function q1(){stage='q1';ask('환자는 어떤 상황일까?',Q1,'a',o=>{show(abgaHtml(A1,'ABGA 검사 결과')+`<div class="fb ok">정답! ${o.w}</div><button class="go" id="n2">처치 선택하기</button>`);$('n2').onclick=q2})}
+function q1(){stage='q1';showRes(A1,'ABGA 검사 결과');ask('환자는 어떤 상황일까?',Q1,'a',o=>{show(`<h2>환자 상황 파악</h2><div class="fb ok">정답! ${o.w}</div><button class="go" id="n2">처치 선택하기</button>`);$('n2').onclick=q2})}
 function q2(){stage='q2';ask('어떤 처치를 해야 할까?',Q2,'b',o=>{
 mood=MOODS.calm;stage='done';ring.material.color.set(0x4B9BFF);
 say(patient,3,'조금 나아졌어요… 손 저림도 사라지고 있어요.',2800);
-show(abgaHtml(A2,'처치 후 ABGA 재검')+`<div class="fb ok">정답! ${o.w}</div><p>흐름: 과호흡 → CO₂ 과다 배출 → PaCO₂ ↓ → H⁺ ↓ → pH ↑</p><p>오답 횟수: ${wrong}회</p><p class="note">실제 임상에서는 불안이라고 단정하기 전에 다른 심각한 원인이 없는지 먼저 확인해요.</p><button class="go" id="re">다시 하기</button>`);$('re').onclick=()=>location.reload()})}
+showRes(A2,'처치 후 ABGA 재검');show(`<h2>처치 성공</h2><div class="fb ok">정답! ${o.w}</div><p>흐름: 과호흡 → CO₂ 과다 배출 → PaCO₂ ↓ → H⁺ ↓ → pH ↑</p><p>오답 횟수: ${wrong}회</p><p class="note">실제 임상에서는 불안이라고 단정하기 전에 다른 심각한 원인이 없는지 먼저 확인해요.</p><button class="go" id="re">다시 하기</button>`);$('re').onclick=()=>location.reload()})}
 // 루프
 const clock=new THREE.Clock();let walk=0;
 let yaw=0,pitch=.69,dist=11,fx=0,fz=2.5;
@@ -139,9 +176,9 @@ cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(6,Math.min(18,d
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
 if(stage==='walk'){let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+sv.x,iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+sv.y;const m=Math.hypot(ix,iz);
 if(m>.1){if(m>1){ix/=m;iz/=m}const wx=ix*Math.cos(yaw)+iz*Math.sin(yaw),wz=-ix*Math.sin(yaw)+iz*Math.cos(yaw);nurse.position.x=Math.max(-8,Math.min(8,nurse.position.x+wx*4*dt));nurse.position.z=Math.max(-8,Math.min(8,nurse.position.z+wz*4*dt));nurse.rotation.y=Math.atan2(wx,wz);walk+=dt*10;const s=Math.sin(walk)*.25;nurse.userData.L.rotation.x=s;nurse.userData.R.rotation.x=-s}
-if(Math.hypot(nurse.position.x-patient.position.x,nurse.position.z-patient.position.z)<2.8)intro()}
+if(Math.abs(nurse.position.x)<1&&nurse.position.z<-4.2)nurse.position.z=-4.2;if(Math.hypot(nurse.position.x-patient.position.x,nurse.position.z-patient.position.z)<3.4)intro()}
 const {body,mouth}=patient.userData;body.scale.set(1+Math.sin(t*mood.f)*mood.a,1+Math.sin(t*mood.f)*mood.a*.6,1);patient.rotation.z=Math.sin(t*mood.f*.5)*mood.a*.4;mouth.scale.set(1.3,mood.m,.6);
-ring.rotation.z=t;ring.scale.setScalar(1+Math.sin(t*3)*.04);
+ring.rotation.z=t;ring.scale.setScalar(1.7+Math.sin(t*3)*.05);
 fx+=((nurse.position.x*.65+patient.position.x*.35)-fx)*.1;fz+=((nurse.position.z*.65+patient.position.z*.35)-fz)*.1;const cp=Math.cos(pitch);cam.position.set(fx+Math.sin(yaw)*cp*dist,1.2+Math.sin(pitch)*dist,fz+Math.cos(yaw)*cp*dist);cam.lookAt(fx,1.2,fz);
 place($('tag'),patient,3);if(bubbleObj)place($('bubble'),bubbleObj,bubbleH);
 rend.render(scene,cam)}
